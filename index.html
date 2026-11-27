@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#11101a"><meta name="description" content="GSIA CREATIVE AI — créez des images et vidéos avec l'intelligence artificielle.">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css">
+  <title>GSIA CREATIVE AI</title>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brandmark">G</span><span>GSIA <b>CREATIVE AI</b><small>Génie Savant d'IA · GSIASTUDIO</small></span></a>
+  <div class="top-actions"><span id="credits" class="credits">Visiteur</span><button id="authBtn" class="btn outline">Connexion</button></div>
+</header>
+<main>
+  <section class="hero">
+    <div class="eyebrow">✦ LE STUDIO CRÉATIF INTELLIGENT</div>
+    <h1>Vos idées.<br><em>Vos créations.</em></h1>
+    <p>Transformez une simple description ou une image en créations visuelles extraordinaires.</p>
+    <div class="hero-tags"><span>✦ Images IA</span><span>▶ Vidéos IA</span><span>◈ Studio créatif</span></div>
+  </section>
+  <nav class="tabs" aria-label="Navigation">
+    <button class="tab active" data-tab="create">Créer</button><button class="tab" data-tab="gallery">Ma galerie</button><button class="tab" data-tab="plans">Offres</button><button class="tab admin-only hidden" data-tab="admin">Administration</button>
+  </nav>
+  <section id="create" class="panel">
+    <div class="section-heading"><div><span class="eyebrow">ATELIER IA</span><h2>Donnez vie à votre imagination</h2></div><span class="pill">Génération intelligente</span></div>
+    <div class="workspace">
+      <div class="form-card">
+        <label class="field-label">Que souhaitez-vous créer ?</label>
+        <div class="choice-row"><button class="choice selected" data-type="image">▧ Image</button><button class="choice" data-type="video">▶ Vidéo</button></div>
+        <label class="field-label" for="prompt">Décrivez votre création</label>
+        <textarea id="prompt" maxlength="3000" placeholder="Ex. : Une scène cinématographique au marché de Lomé au coucher du soleil, lumière dorée, rendu photoréaliste..."></textarea>
+        <div class="prompt-foot"><span>Un prompt précis donne généralement un meilleur résultat.</span><span id="count">0/3000</span></div>
+        <div id="imageOptions" class="options">
+          <label>Format de l'image<select id="imageSize"><option value="1024x1024">Carré · 1:1</option><option value="1536x1024">Paysage · 3:2</option><option value="1024x1536">Portrait · 2:3</option></select></label>
+          <label>Style<select id="imageStyle"><option value="natural">Naturel / réaliste</option><option value="cinematic">Cinématographique</option><option value="illustration">Illustration</option><option value="artistic">Artistique</option></select></label>
+        </div>
+        <div id="videoOptions" class="options hidden">
+          <label>Durée<select id="duration"><option value="5">5 secondes</option><option value="10">10 secondes</option><option value="15">15 secondes</option></select></label>
+          <label>Format<select id="aspect"><option value="16:9">Paysage · 16:9</option><option value="9:16">Vertical · 9:16</option><option value="1:1">Carré · 1:1</option></select></label>
+        </div>
+        <button id="generate" class="btn primary full">✦ Générer ma création <span id="cost">· 2 crédits</span></button>
+        <p class="fineprint">Les créations réelles nécessitent un moteur IA connecté. Le mode Démo affiche un aperçu de test.</p>
+      </div>
+      <div class="preview-card">
+        <div class="preview-head"><span>APERÇU DE CRÉATION</span><span class="live-dot">● STUDIO</span></div>
+        <div id="preview" class="preview-empty"><div class="spark">✧</div><h3>Votre création apparaîtra ici</h3><p>Choisissez Image ou Vidéo, décrivez votre idée puis lancez la génération.</p></div>
+        <div id="result" class="result hidden"></div>
+      </div>
+    </div>
+  </section>
+  <section id="gallery" class="panel hidden">
+    <div class="section-heading"><div><span class="eyebrow">VOTRE ESPACE</span><h2>Ma galerie</h2></div><button id="refreshGallery" class="btn outline">Actualiser</button></div>
+    <div id="galleryGrid" class="gallery-grid"><div class="empty-state">Connectez-vous pour retrouver vos créations.</div></div>
+  </section>
+  <section id="plans" class="panel hidden">
+    <div class="section-heading"><div><span class="eyebrow">CHOISISSEZ VOTRE ACCÈS</span><h2>Créez à votre rythme</h2></div></div>
+    <div class="plans">
+      <article class="plan"><span class="pill">DÉCOUVERTE</span><h3>Gratuit</h3><div class="price">0 <small>F CFA</small></div><p>Pour découvrir le studio et tester la création IA.</p><ul><li>10 crédits de bienvenue</li><li>Galerie personnelle</li><li>Accès aux outils de création</li></ul><button class="btn outline full" id="freePlan">Commencer gratuitement</button></article>
+      <article class="plan featured"><span class="pill gold">RECOMMANDÉ</span><h3>Premium</h3><div class="price">1 000 <small>F CFA / mois*</small></div><p>Pour les créateurs, enseignants et entrepreneurs.</p><ul><li>200 crédits bonus à l'activation</li><li>Images et vidéos IA</li><li>Priorité selon le moteur connecté</li><li>Historique et galerie</li></ul><button class="btn primary full" id="premiumPlan">Demander Premium</button></article>
+    </div>
+    <p class="fineprint">*Tarif de lancement proposé. Le paiement Mobile Money sera activé après choix et configuration d'un prestataire. Une demande ne vaut pas confirmation de paiement.</p>
+  </section>
+  <section id="admin" class="panel hidden">
+    <div class="section-heading"><div><span class="eyebrow">ESPACE SÉCURISÉ</span><h2>Administration GSIA</h2></div><button id="refreshAdmin" class="btn outline">Actualiser</button></div>
+    <div id="adminData" class="admin-data">Réservé à l'administrateur.</div>
+  </section>
+</main>
+<footer><b>GSIA CREATIVE AI</b> · Une innovation GSIASTUDIO <span>La technologie à portée de tous.</span></footer>
+<div id="modal" class="modal hidden"><div class="modal-card"><button id="closeModal" class="close">×</button><div class="eyebrow">VOTRE COMPTE GSIA</div><h2 id="modalTitle">Connexion</h2><div id="authFields"></div><button id="submitAuth" class="btn primary full">Continuer</button><p class="switch-auth" id="switchAuth">Pas encore de compte ? <a href="#">Créer un compte</a></p><p id="authError" class="error"></p></div></div>
+<div id="toast" class="toast"></div>
+<script src="/app.js"></script>
+</body></html>
