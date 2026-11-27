@@ -1,5 +1,6 @@
 require("dotenv").config();
 const express = require("express");
+const path = require("path");
 const helmet = require("helmet");
 const cors = require("cors");
 const morgan = require("morgan");
@@ -18,7 +19,7 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: process.env.APP_URL || true }));
 app.use(express.json({ limit: "2mb" }));
 app.use(morgan("tiny"));
-app.use(express.static("public"));
+app.use(express.static(__dirname));
 
 const sign = user => jwt.sign({ id: user.id, role: user.role }, JWT_SECRET || "unsafe-development-secret", { expiresIn: "7d" });
 function auth(req, res, next) {
@@ -133,5 +134,5 @@ app.use("/api", (err, req, res, next) => {
   console.error(err);
   res.status(500).json({ error: "Erreur interne du serveur." });
 });
-app.get("*", (req, res) => res.sendFile(require("path").resolve("public/index.html")));
+app.get("*", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.listen(PORT, () => console.log(`GSIA CREATIVE AI running on http://localhost:${PORT}`));
