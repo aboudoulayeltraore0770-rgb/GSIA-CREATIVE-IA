@@ -5,8 +5,8 @@
   "description": "GSIA CREATIVE AI - image and video generation PWA",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "start": "node server.js",
+    "dev": "node --watch server.js"
   },
   "engines": { "node": ">=20" },
   "dependencies": {
