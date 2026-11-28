@@ -1,61 +1,109 @@
-const crypto = require("crypto");
+const REPLICATE_API = "https://api.replicate.com/v1";
 
-function demoResult(type, prompt) {
-  const id = crypto.randomUUID();
-  // Demo assets are clearly labelled; no external AI generation is implied.
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#111827"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><text x="60" y="110" fill="#f5c76b" font-size="42" font-family="Arial">GSIA CREATIVE AI · DEMO</text><text x="60" y="220" fill="white" font-size="30" font-family="Arial">${escapeXml(prompt.slice(0, 70))}</text><text x="60" y="740" fill="#ddd" font-size="22" font-family="Arial">${type.toUpperCase()} · Configure an AI provider for real output</text></svg>`;
-  return {
-    status: "completed",
-    resultUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
-    providerJobId: `demo_${id}`,
-    demo: true
-  };
-}
-function escapeXml(s) {
-  return s.replace(/[<>&'"]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[c]));
-}
-
-async function callRestProvider(type, prompt, options = {}) {
-  const isImage = type === "image";
-  const endpoint = isImage ? process.env.IMAGE_API_URL : process.env.VIDEO_API_URL;
-  const key = isImage ? process.env.IMAGE_API_KEY : process.env.VIDEO_API_KEY;
-  const model = isImage ? process.env.IMAGE_MODEL : process.env.VIDEO_MODEL;
-  if (!endpoint || !key) {
-    const error = new Error(`${type} provider is not configured. Set the corresponding API URL and key.`);
-    error.status = 503;
-    throw error;
+function required(name) {
+  const value = process.env[name];
+  if (!value) {
+    const err = new Error(`Variable Railway manquante : ${name}`);
+    err.status = 503;
+    throw err;
   }
+  return value;
+}
 
-  // Generic REST contract. Adapt this function to the selected provider's documented request/response schema.
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      prompt,
-      ...(isImage ? { size: options.size || "1024x1024", style: options.style || "natural" }
-                  : { duration: options.duration || 5, aspect_ratio: options.aspectRatio || "16:9" })
-    })
+function imageAspect(size) {
+  if (size === "1536x1024") return "3:2";
+  if (size === "1024x1536") return "2:3";
+  return "1:1";
+}
+
+function stylePrompt(prompt, style) {
+  const styles = {
+    natural: "Photorealistic, natural lighting, realistic details.",
+    cinematic: "Cinematic composition, dramatic professional lighting, film color grading.",
+    illustration: "High-quality digital illustration, clean shapes, refined details.",
+    artistic: "Artistic visual, expressive composition, sophisticated color palette."
+  };
+  return `${prompt}\n\nVisual direction: ${styles[style] || styles.natural}`;
+}
+
+async function replicateRequest(url, options = {}) {
+  const token = required("REPLICATE_API_TOKEN");
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(body.error?.message || body.message || `Provider error (${response.status})`);
-    error.status = 502;
-    throw error;
+    const err = new Error(body.detail || body.error || body.title || `Replicate a répondu ${response.status}`);
+    err.status = response.status === 429 ? 429 : 502;
+    throw err;
   }
-  // Supported normalized response fields. Map your provider's fields here if they differ.
-  const resultUrl = body.result_url || body.url || body.output?.[0] || body.data?.[0]?.url || null;
-  const providerJobId = body.id || body.job_id || body.request_id || null;
-  return {
-    status: resultUrl ? "completed" : "processing",
-    resultUrl,
-    providerJobId,
-    raw: body
-  };
+  return body;
 }
 
-async function generate(type, prompt, options) {
-  if (process.env.AI_MODE !== "http") return demoResult(type, prompt);
-  return callRestProvider(type, prompt, options);
+async function createPrediction(type, prompt, options = {}) {
+  const imageModel = process.env.REPLICATE_IMAGE_MODEL || "black-forest-labs/flux-schnell";
+  const videoModel = process.env.REPLICATE_VIDEO_MODEL || "minimax/hailuo-2.3-fast";
+  const model = type === "image" ? imageModel : videoModel;
+
+  if (!/^[a-z0-9-]+\/[a-z0-9._-]+$/i.test(model)) {
+    const err = new Error("Nom de modèle Replicate invalide. Utilisez owner/model.");
+    err.status = 500;
+    throw err;
+  }
+
+  let input;
+  if (type === "image") {
+    input = {
+      prompt: stylePrompt(prompt, options.style),
+      aspect_ratio: imageAspect(options.size),
+      output_format: "webp",
+      output_quality: 90,
+      num_outputs: 1
+    };
+  } else {
+    input = {
+      prompt,
+      duration: Number(options.duration) >= 10 ? 10 : 6,
+      resolution: "768p",
+      prompt_optimizer: true
+    };
+    if (options.firstFrameUrl) input.first_frame_image = options.firstFrameUrl;
+  }
+
+  return replicateRequest(`${REPLICATE_API}/models/${model}/predictions`, {
+    method: "POST",
+    body: JSON.stringify({ input })
+  });
 }
-module.exports = { generate };
+
+async function getPrediction(predictionId) {
+  if (!/^[a-z0-9]+$/i.test(predictionId)) {
+    const err = new Error("Identifiant de génération invalide.");
+    err.status = 400;
+    throw err;
+  }
+  return replicateRequest(`${REPLICATE_API}/predictions/${encodeURIComponent(predictionId)}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
+function outputUrl(output) {
+  if (typeof output === "string") return output;
+  if (Array.isArray(output)) {
+    const first = output[0];
+    if (typeof first === "string") return first;
+    if (first && typeof first.url === "function") return first.url();
+    if (first && typeof first.url === "string") return first.url;
+  }
+  if (output && typeof output.url === "function") return output.url();
+  if (output && typeof output.url === "string") return output.url;
+  return null;
+}
+
+module.exports = { createPrediction, getPrediction, outputUrl };
